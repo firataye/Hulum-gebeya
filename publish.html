@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Delala - Review & Publish Listing</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="news.css">
+
+    <script>
+        if (window.self !== window.top) {
+            window.top.location.href = window.self.location.href;
+        }
+    </script>
+    
+    <style>
+        :root {
+            --font-main: 'Plus Jakarta Sans', sans-serif;
+            --primary-dark: #0F172A;
+            --primary-accent: #2563EB;
+            --bg-body: #F8FAFC;
+            --card-bg: #FFFFFF;
+            --border-color: #E2E8F0;
+            --text-main: #0F172A;
+            --text-muted: #64748B;
+        }
+
+        * { font-family: var(--font-main); box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            -webkit-font-smoothing: antialiased;
+            margin: 0;
+            padding: 0;
+        }
+
+        .nav-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: #FFFFFF;
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-left-group { display: flex; align-items: center; gap: 10px; }
+
+        .header-back-btn {
+            background: none;
+            border: none;
+            padding: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary-dark);
+            border-radius: 8px;
+        }
+
+        .header-back-btn:active { background: #F1F5F9; }
+
+        .header-title-text { font-size: 16px; font-weight: 800; color: var(--primary-dark); margin: 0; }
+
+        .publish-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+            border: 1px solid var(--border-color);
+            margin: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .preview-section {
+            background: #F8FAFC;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .preview-section-title {
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .preview-map-box {
+            width: 100%;
+            height: 180px;
+            border-radius: 10px;
+            margin-top: 8px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+
+        .leaflet-control-container .leaflet-control-attribution { display: none !important; }
+
+        .action-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #FFFFFF;
+            padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+            border-top: 1px solid var(--border-color);
+            box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
+            display: flex;
+            gap: 12px;
+            z-index: 1000;
+        }
+
+        .confirm-publish-btn {
+            flex: 1;
+            padding: 14px;
+            border-radius: 12px;
+            background: var(--primary-dark);
+            color: #FFFFFF;
+            border: none;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+        }
+
+        .confirm-publish-btn:disabled {
+            background: #94A3B8;
+            cursor: not-allowed;
+            pointer-events: none !important;
+            box-shadow: none;
+        }
+
+        .edit-info-btn {
+            flex: 1;
+            padding: 14px;
+            border-radius: 12px;
+            background: #F1F5F9;
+            color: var(--primary-dark);
+            border: 1px solid var(--border-color);
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        
+        .edit-info-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            pointer-events: none !important;
+        }
+
+        .verified-footer-shield { text-align: center; padding: 16px 0 90px; }
+        .footer-shield-text { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+    <div class="app-view">
+        <header class="nav-header">
+            <div class="header-left-group">
+                <button type="button" class="header-back-btn" id="headerBackBtn" title="Back">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <h1 class="header-title-text">Review Listing</h1>
+            </div>
+        </header>
+
+        <main class="app-content">
+            <div class="publish-card" id="publishContainer">
+                <!-- Content injected dynamically -->
+            </div>
+
+            <footer class="verified-footer-shield">
+                <span class="footer-shield-text">Delala Marketplace Verified</span>
+            </footer>
+        </main>
+
+        <div class="action-bar" id="actionBarLayout">
+            <button type="button" class="confirm-publish-btn" id="confirmPublishBtn">Confirm & Publish</button>
+            <button type="button" class="edit-info-btn" id="cancelModalBtn">Edit Info</button>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBXoIY6Q1Cf3Dw0jU5VImIqxchW79OME6Q",
+            authDomain: "delala-1b582.firebaseapp.com",
+            databaseURL: "https://delala-1b582-default-rtdb.firebaseio.com",
+            projectId: "delala-1b582",
+            storageBucket: "delala-1b582.firebasestorage.app",
+            messagingSenderId: "1073041850834",
+            appId: "1:1073041850834:web:fe5d0095c3ff1b238f480b",
+            measurementId: "G-2XW8F8FKBT"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+
+        let currentUser = null;
+        let pendingPayload = null;
+        let isPublishing = false;
+        let isInitialized = false;
+
+        const CATEGORY_MAP = {
+            "venues": { label: "Venues, Tents & Stages", subs: [{ id: "tent", name: "Event Tents & Canopies" }, { id: "hall", name: "Venue Spaces & Halls" }, { id: "stage", name: "Modular Stages & Podiums" }] },
+            "furniture": { label: "Furniture & Seating", subs: [{ id: "chair", name: "Chairs & Seat Covers" }, { id: "table", name: "Tables & Tablecloths" }, { id: "vip_lounge", name: "VIP Lounge Furniture" }] },
+            "av": { label: "Audio & Visual Systems", subs: [{ id: "sound", name: "Sound Systems & Microphones" }, { id: "led_screen", name: "LED Screens & Video Walls" }, { id: "projector", name: "Projectors & Projection Screens" }] },
+            "power_lighting": { label: "Lighting & Power", subs: [{ id: "lighting", name: "Lighting Systems & Effects" }, { id: "generator", name: "Backup Power Generators" }] },
+            "decor": { label: "Decor, Culture & Effects", subs: [{ id: "decor_backdrop", name: "Decoration & Backdrops" }, { id: "carpet", name: "Red Carpets & Walkway Runners" }, { id: "sparkler_smoke", name: "Sparkler & Smoke Machines" }, { id: "cultural", name: "Traditional Gear & Cultural Items" }] },
+            "catering": { label: "Catering & Dining", subs: [{ id: "catering_eq", name: "Catering Equipment & Warming Dishes" }, { id: "cutlery", name: "Cutlery, Glassware & Tableware" }] },
+            "vehicles_media": { label: "VIP Vehicles & Media", subs: [{ id: "car", name: "Wedding & VIP Luxury Cars" }, { id: "cameraman", name: "Photography & Videography" }] },
+            "personnel": { label: "Event Staff & Personnel", subs: [{ id: "musician", name: "Musicians & Bands" }, { id: "dj", name: "DJs & Sound Entertainers" }, { id: "ajabi", name: "Ajabi & Bridal Entourage" }, { id: "professional_staff", name: "Professional Staff (Cooking, Cleaning, Security)" }, { id: "other_personnel", name: "Other Event Personnel" }] }
+        };
+
+        const EVENT_SPEC_LABELS = {
+            musicianCount: "Performers Count", musicGenre: "Genre", djEquipment: "Equipment Status",
+            djHours: "Duration", ajabiCount: "Entourage Size", ajabiAttire: "Attire",
+            staffServiceType: "Service Type", staffCount: "Personnel Count", otherStaffRole: "Role Title",
+            otherStaffCount: "Personnel Count", chairCount: "Chair Amount", chairCover: "Includes Covers",
+            chairType: "Chair Style", carModel: "Car Make/Model", carDriver: "Chauffeur",
+            stageArea: "Stage Area (m²)", stageHeight: "Stage Height", venueArea: "Venue Area (m²)",
+            guestCapacity: "Max Capacity", projectorModel: "Projector Model", projectorQuality: "Quality/Brightness",
+            decorTheme: "Theme/Style", decorInstallation: "Setup Service", genPower: "Power Capacity",
+            genOperator: "Operator", soundCapacity: "Coverage Capacity", micCount: "Microphones",
+            itemQuantity: "Available Quantity", itemUnit: "Unit"
+        };
+
+        function sanitizePath(value) {
+            return (value || "").toString().replace(/[.#$\[\]]/g, "_");
+        }
+
+        async function getAccountDetails() {
+            const phone = localStorage.getItem('auth_session_phone') || localStorage.getItem('userPhone') || "";
+            let id = currentUser ? currentUser.uid : (localStorage.getItem('auth_session_user_id') || localStorage.getItem('userId'));
+            
+            if (!id && phone) {
+                id = sanitizePath(phone);
+            } else if (!id) {
+                id = "anonymous";
+            } else {
+                id = sanitizePath(id);
+            }
+
+            let realName = "User";
+            if (id !== "anonymous") {
+                try {
+                    const userSnap = await get(ref(db, `users/${id}`));
+                    if (userSnap.exists()) {
+                        const uData = userSnap.val();
+                        realName = uData.displayName || uData.fullName || uData.firstName || "User";
+                    }
+                } catch(e) {
+                    console.error("Error fetching user data:", e);
+                }
+            }
+
+            return { phone, id, name: realName };
+        }
+
+        function getUniquePostId() {
+            let existingId = sessionStorage.getItem('delalaCurrentPostId');
+            if (!existingId) {
+                existingId = "post_" + Date.now() + "_" + Math.random().toString(36).substring(2, 9);
+                sessionStorage.setItem('delalaCurrentPostId', existingId);
+            }
+            return existingId;
+        }
+
+        function removeDuplicates(arr) {
+            return Array.from(new Set((arr || []).filter(Boolean)));
+        }
+
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) {
+                isPublishing = false;
+                sessionStorage.removeItem('delalaSubmitLock');
+                
+                const publishBtn = document.getElementById('confirmPublishBtn');
+                const editBtn = document.getElementById('cancelModalBtn');
+                
+                if (publishBtn) {
+                    publishBtn.disabled = false;
+                    publishBtn.style.pointerEvents = 'auto';
+                    publishBtn.textContent = "Confirm & Publish";
+                }
+                if (editBtn) {
+                    editBtn.disabled = false;
+                    editBtn.style.pointerEvents = 'auto';
+                }
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            sessionStorage.removeItem('delalaSubmitLock');
+            isPublishing = false;
+
+            onAuthStateChanged(auth, (user) => { 
+                currentUser = user; 
+                if (!isInitialized) {
+                    isInitialized = true;
+                    buildAndRenderData();
+                }
+            });
+
+            document.getElementById('headerBackBtn').addEventListener('click', goBackToEdit);
+            document.getElementById('cancelModalBtn').addEventListener('click', goBackToEdit);
+            
+            const publishBtn = document.getElementById('confirmPublishBtn');
+            publishBtn.addEventListener('click', handoverUploadToProfile);
+        });
+
+        function goBackToEdit() {
+            window.location.href = 'rentalpost.html';
+        }
+
+        async function buildAndRenderData() {
+            const rawDraft = sessionStorage.getItem('delalaDraftPart1');
+            if (!rawDraft) {
+                alert("Draft missing. Redirecting to start...");
+                window.location.href = "rentalpost.html";
+                return;
+            }
+
+            const rawPart2 = sessionStorage.getItem('delalaDraftPart2');
+            const part2Data = rawPart2 ? JSON.parse(rawPart2) : {};
+            const rawGps = sessionStorage.getItem('selectedGpsLocation');
+            const gpsData = rawGps ? JSON.parse(rawGps) : {};
+
+            const part1Data = JSON.parse(rawDraft);
+            
+            // Wait for accurate account details from Firebase
+            const acc = await getAccountDetails();
+
+            const rawImages = [
+                ...(part1Data.images || []),
+                part1Data.imageUrl
+            ];
+            const cleanImages = removeDuplicates(rawImages);
+
+            const locDetails = part2Data.locationDetails || {};
+            let country = locDetails.country || part2Data.country || (gpsData.address && gpsData.address.country) || "";
+            let region = locDetails.region || part2Data.region || (gpsData.address && gpsData.address.region) || "";
+            let city = locDetails.city || part2Data.city || (gpsData.address && gpsData.address.city) || "";
+            let zone = locDetails.zone || part2Data.zone || (gpsData.address && gpsData.address.zone) || "";
+            let subcity = locDetails.subcity || part2Data.subcity || "";
+            let uniqueName = locDetails.uniqueName || part2Data.uniqueName || "";
+
+            const coords = part2Data.location || {};
+            let lat = coords.latitude || part2Data.lat || gpsData.lat || 0;
+            let lng = coords.longitude || part2Data.lng || gpsData.lng || 0;
+            
+            let geohash = part2Data.geohash || gpsData.geohash || "";
+
+            if (region.toLowerCase() === city.toLowerCase()) region = "";
+            if (zone.toLowerCase() === region.toLowerCase() || zone.toLowerCase() === city.toLowerCase()) zone = "";
+            if (subcity.toLowerCase() === city.toLowerCase()) subcity = "";
+
+            let catSpecifics = part1Data.categorySpecificDetails || {};
+            if (part1Data.guestOption) {
+                catSpecifics.guestOption = part1Data.guestOption;
+            }
+
+            if (part2Data.rentalType === "Guest House" || part1Data.rentalType === "Guest House") {
+                catSpecifics.guestHouseName = part2Data.guestHouseName || "";
+                catSpecifics.totalRooms = part2Data.totalRooms || "";
+                catSpecifics.roomTypes = part2Data.roomTypes || "";
+                catSpecifics.minPrice = part2Data.minPrice || "";
+                catSpecifics.maxPrice = part2Data.maxPrice || "";
+                catSpecifics.amenities = part2Data.amenities || [];
+            }
+
+            const finalTitle = part2Data.title || part1Data.title || "";
+            const finalBody = part2Data.description || part1Data.body || "";
+            const finalPrice = part1Data.price || part2Data.minPrice || 0; 
+            const finalPaymentPeriod = part1Data.paymentPeriod || (part2Data.rentalType === "Guest House" ? "Night" : "Month");
+
+            pendingPayload = {
+                id: getUniquePostId(),
+                rentalType: part1Data.rentalType || "Machinery",
+                mainCategory: part1Data.mainCategory || "",
+                subCategory: catSpecifics.machinerySubCategory || part1Data.subCategory || "",
+                images: cleanImages,
+                imageUrl: cleanImages[0] || "",
+                title: finalTitle,
+                price: finalPrice,
+                paymentPeriod: finalPaymentPeriod,
+                body: finalBody,
+                geohash: geohash, 
+                categorySpecificDetails: catSpecifics, 
+                locationDetails: { country, region, zone, city, subcity, uniqueName },
+                location: { latitude: Number(lat), longitude: Number(lng) },
+                contactInfo: {
+                    phone: part2Data.phone || acc.phone || "",
+                    telegram: part2Data.telegram || "",
+                    whatsapp: part2Data.whatsapp || "",
+                    email: part2Data.email || "",
+                    instagram: part2Data.instagram || ""
+                },
+                views: 0,
+                likes: 0,
+                userId: acc.id,
+                postedByPhone: acc.phone || part2Data.phone || "",
+                authorName: acc.name, // Uses accurately fetched name directly from the DB
+                createdAt: Date.now()
+            };
+
+            renderPublishContent(pendingPayload);
+        }
+
+        function renderPublishContent(data) {
+            const container = document.getElementById('publishContainer');
+
+            let imagesHTML = '';
+            if (data.images && data.images.length > 0) {
+                imagesHTML = `
+                <div class="preview-section">
+                    <div class="preview-section-title">ATTACHED IMAGES (${data.images.length})</div>
+                    <div style="display:flex; gap:8px; overflow-x:auto; padding-top:4px;">
+                        ${data.images.map(img => `<img src="${img}" style="width:72px; height:72px; border-radius:10px; object-fit:cover; border:1px solid var(--border-color);">`).join('')}
+                    </div>
+                </div>`;
+            }
+
+            const locHeader = [data.locationDetails.city, data.locationDetails.region, data.locationDetails.country].filter(Boolean).join(', ');
+            const locSubText = [data.locationDetails.zone, data.locationDetails.subcity].filter(Boolean).join(' • ');
+
+            const specs = data.categorySpecificDetails || {};
+            const isMachinery = data.rentalType === "Machinery" || Boolean(specs.machinerySubCategory);
+            const isGuestHouse = data.rentalType === "Guest House";
+            const isEventEquipment = data.rentalType === "Event Equipment & Personnel";
+            const isClothing = data.rentalType === "Clothing";
+            
+            let dynamicDetailsHTML = '';
+            let priceDisplay = data.price ? `${data.price} ETB / ${data.paymentPeriod}` : 'Price Negotiable';
+
+            const topSubCategoryLabel = specs.machinerySubCategory || data.subCategory || data.rentalType;
+
+            if (isMachinery) {
+                dynamicDetailsHTML = `
+                    <div style="margin-top: 12px; padding: 12px; background: #F1F5F9; border-radius: 10px; border: 1px solid #CBD5E1;">
+                        <div style="font-size:13px; font-weight:800; color:var(--primary-accent); margin-bottom:8px;">
+                            ⚙️ ${specs.machinerySubCategory || 'Machinery Equipment'}
+                        </div>
+                        ${specs.machineryModel ? `<div style="font-size:12px; font-weight:600; color:var(--primary-dark); margin-bottom:6px;">🔹 Model / ሞዴል: <strong>${specs.machineryModel}</strong></div>` : ''}
+                        ${specs.powerSource ? `<div style="font-size:12px; font-weight:600; color:var(--primary-dark); margin-bottom:6px;">🔹 Power Source: <strong>${specs.powerSource}</strong></div>` : ''}
+                    </div>
+                `;
+            } else if (isGuestHouse) {
+                if (specs.minPrice && specs.maxPrice) {
+                    priceDisplay = `${specs.minPrice} - ${specs.maxPrice} ETB / Night`;
+                }
+                
+                dynamicDetailsHTML = `
+                    <div style="margin-top: 12px; padding: 12px; background: #EFF6FF; border-radius: 8px; border: 1px solid #BFDBFE;">
+                        <div style="font-size:12px; font-weight:600; color:var(--primary-dark); margin-bottom:6px;">🏨 Name: <strong>${specs.guestHouseName || 'N/A'}</strong></div>
+                        <div style="font-size:12px; font-weight:600; color:var(--primary-dark); margin-bottom:6px;">🚪 Rooms: <strong>${specs.totalRooms || 'N/A'} (${specs.roomTypes || 'N/A'})</strong></div>
+                        ${specs.amenities && specs.amenities.length > 0 ? `<div style="font-size:12px; font-weight:600; color:var(--primary-dark); margin-bottom:6px;">✨ Amenities: <strong>${specs.amenities.join(', ')}</strong></div>` : ''}
+                        ${specs.guestOption ? `<div style="font-size:12px; font-weight:600; color:var(--primary-dark);">🛏️ Guest Option: <strong>${specs.guestOption}</strong></div>` : ''}
+                    </div>
+                `;
+            } else if (isEventEquipment && data.subCategory) {
+                const mainCatInfo = CATEGORY_MAP[data.mainCategory];
+                const subCatObj = mainCatInfo ? mainCatInfo.subs.find(s => s.id === data.subCategory) : null;
+                const subCatLabel = subCatObj ? subCatObj.name : data.subCategory;
+
+                let specHtml = '';
+                for (const [key, val] of Object.entries(specs)) {
+                    if (val && EVENT_SPEC_LABELS[key]) {
+                        specHtml += `<div style="font-size:12px; font-weight:600; color:var(--primary-dark); margin-bottom:6px;">🔹 ${EVENT_SPEC_LABELS[key]}: <strong>${val}</strong></div>`;
+                    }
+                }
+
+                dynamicDetailsHTML = `
+                    <div style="margin-top: 12px; padding: 12px; background: #F8FAFC; border-radius: 8px; border: 1px solid #E2E8F0;">
+                        <div style="font-size:13px; font-weight:800; color:var(--primary-accent); margin-bottom:8px;">
+                            🏷️ ${subCatLabel}
+                        </div>
+                        ${specHtml}
+                    </div>
+                `;
+            } else if (isClothing) {
+                dynamicDetailsHTML = `
+                    <div style="margin-top: 12px; padding: 12px; background: #F5F3FF; border-radius: 8px; border: 1px solid #DDD6FE;">
+                        <div style="font-size:12px; font-weight:800; color:var(--primary-dark); margin-bottom:8px;">
+                            👕 ${specs.clothingCategory || 'Clothing Details'}
+                        </div>
+                        ${specs.targetGender ? `<div style="font-size:12px; font-weight:600; color:var(--primary-dark); margin-bottom:6px;">🔹 Category: <strong>${specs.targetGender}</strong></div>` : ''}
+                        ${specs.clothingSize ? `<div style="font-size:12px; font-weight:600; color:var(--primary-dark); margin-bottom:6px;">🔹 Size: <strong>${specs.clothingSize}</strong></div>` : ''}
+                        ${specs.quantity ? `<div style="font-size:12px; font-weight:600; color:var(--primary-dark);">🔹 Quantity: <strong>${specs.quantity}</strong></div>` : ''}
+                    </div>
+                `;
+            }
+
+            container.innerHTML = `
+                ${imagesHTML}
+                <div class="preview-section">
+                    <div class="preview-section-title">LISTING DETAILS</div>
+                    <div style="font-size:15px; font-weight:800; color:var(--primary-dark);">${data.title || 'Untitled Rental'}</div>
+                    <div style="font-size:13px; font-weight:800; color:var(--primary-accent); margin-top:2px;">${priceDisplay}</div>
+                    <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-top:4px;">Sub-Category: ${topSubCategoryLabel}</div>
+                    ${dynamicDetailsHTML}
+                    <p style="margin:10px 0 0; color:var(--text-muted); font-size:12px; line-height:1.5; white-space: pre-wrap;">${data.body || 'No description provided.'}</p>
+                </div>
+
+                <div class="preview-section">
+                    <div class="preview-section-title">LOCATION DETECTED</div>
+                    <div style="font-weight:700; color:var(--primary-dark);">${locHeader || 'N/A'}</div>
+                    ${locSubText ? `<div style="color:var(--text-muted); margin-top:2px; font-size:12px;">${locSubText}</div>` : ''}
+                    ${data.locationDetails.uniqueName ? `<div style="color:var(--text-muted); font-style:italic; font-size:12px;">Landmark: ${data.locationDetails.uniqueName}</div>` : ''}
+                    <div style="font-size:10px; color:var(--text-muted); margin-top:4px;">Coordinates: ${data.location.latitude}, ${data.location.longitude}</div>
+                    ${data.geohash ? `<div style="font-size:11px; color:var(--primary-accent); font-weight: 800; margin-top:4px;">Geohash: ${data.geohash}</div>` : ''}
+                </div>
+
+                <div class="preview-section">
+                    <div class="preview-section-title">CONTACT INFORMATION</div>
+                    ${data.contactInfo.phone ? `<div style="font-size:12px; margin-bottom:4px;">📞 Phone: <strong>${data.contactInfo.phone}</strong></div>` : ''}
+                    ${data.contactInfo.telegram ? `<div style="font-size:12px; margin-bottom:4px;">✈️ Telegram: <strong>${data.contactInfo.telegram}</strong></div>` : ''}
+                    ${data.contactInfo.whatsapp ? `<div style="font-size:12px; margin-bottom:4px;">💬 WhatsApp: <strong>${data.contactInfo.whatsapp}</strong></div>` : ''}
+                    ${data.contactInfo.email ? `<div style="font-size:12px; margin-bottom:4px;">✉️ Email: <strong>${data.contactInfo.email}</strong></div>` : ''}
+                    ${data.contactInfo.instagram ? `<div style="font-size:12px; margin-bottom:4px;">📷 Instagram: <strong>${data.contactInfo.instagram}</strong></div>` : ''}
+                </div>
+            `;
+        }
+
+        function handoverUploadToProfile(e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+            }
+
+            if (!pendingPayload || isPublishing || sessionStorage.getItem('delalaSubmitLock') === 'true') {
+                return;
+            }
+
+            isPublishing = true;
+            sessionStorage.setItem('delalaSubmitLock', 'true');
+
+            const publishBtn = document.getElementById('confirmPublishBtn');
+            const editBtn = document.getElementById('cancelModalBtn');
+            
+            if (publishBtn) {
+                publishBtn.disabled = true;
+                publishBtn.style.pointerEvents = 'none';
+                publishBtn.textContent = "Publishing...";
+            }
+            if (editBtn) {
+                editBtn.disabled = true;
+                editBtn.style.pointerEvents = 'none';
+            }
+
+            const uploadTask = {
+                uploadId: pendingPayload.id,
+                payload: pendingPayload,
+                status: 'pending',
+                progress: 0,
+                timestamp: Date.now()
+            };
+
+            localStorage.setItem('delalaActiveUpload', JSON.stringify(uploadTask));
+
+            sessionStorage.removeItem('delalaDraftPart1');
+            sessionStorage.removeItem('delalaDraftPart2');
+            sessionStorage.removeItem('selectedGpsLocation');
+            sessionStorage.removeItem('delalaCurrentPostId');
+
+            setTimeout(() => {
+                window.location.replace("profile.html");
+            }, 150);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Delala - Post Rental Item (Part 1)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="news.css">
+
+    <!-- Firebase JS SDK (v10 Compat) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+    <script>
+        if (window.self !== window.top) {
+            window.top.location.href = window.self.location.href;
+        }
+    </script>
+    
+    <style>
+        :root {
+            --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            --primary-dark: #0F172A;
+            --primary-accent: #16A34A;
+            --bg-body: #F8FAFC;
+            --card-bg: #FFFFFF;
+            --border-color: #E2E8F0;
+            --text-main: #0F172A;
+            --text-muted: #64748B;
+        }
+
+        * { font-family: var(--font-main); box-sizing: border-box; }
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            -webkit-font-smoothing: antialiased;
+            margin: 0;
+            padding: 0;
+        }
+
+        .nav-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: #FFFFFF;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header-left-group { display: flex; align-items: center; gap: 10px; }
+        .header-title-text { font-size: 16px; font-weight: 800; color: var(--primary-dark); margin: 0; }
+        .header-live-clock-badge { font-size: 11px; font-weight: 700; color: var(--text-muted); background: #F1F5F9; padding: 4px 8px; border-radius: 6px; }
+
+        .post-form-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border-color);
+            margin: 12px 16px 24px;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .step-indicator::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--border-color);
+            z-index: 1;
+            transform: translateY(-50%);
+        }
+
+        .step-node {
+            position: relative;
+            z-index: 2;
+            background: #F1F5F9;
+            border: 2px solid var(--border-color);
+            color: var(--text-muted);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .step-node.active {
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
+            color: #FFFFFF;
+            box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.12);
+        }
+
+        .form-step-page { display: block; }
+
+        .step-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--primary-dark);
+            margin-bottom: 18px;
+            border-bottom: 1px solid #F1F5F9;
+            padding-bottom: 10px;
+        }
+
+        .form-group { margin-bottom: 16px; }
+        .form-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .broker-input {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: #F8FAFC;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .broker-input:focus {
+            border-color: var(--primary-dark);
+            background: #FFFFFF;
+        }
+
+        .category-select-trigger {
+            width: 100%;
+            padding: 16px 18px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: linear-gradient(145deg, #38414e, #1e2530, #131821);
+            font-size: 14px;
+            font-weight: 800;
+            color: #E2E8F0;
+            outline: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-align: left;
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 8px 20px rgba(0, 0, 0, 0.25);
+            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .category-select-trigger:active { transform: scale(0.98); }
+        .category-select-trigger svg { stroke: var(--primary-accent); width: 18px; height: 18px; }
+
+        .tier-pricing-badge {
+            width: 100%;
+            padding: 13px 16px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #1E293B, #334155);
+            color: #FFFFFF;
+            font-size: 13px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+            transition: transform 0.15s ease;
+        }
+        .tier-pricing-badge:active { transform: scale(0.98); }
+        .tier-pricing-badge .badge-highlight { color: #38BDF8; font-weight: 800; }
+
+        .image-upload-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .photo-slot {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 2px dashed #CBD5E1;
+            border-radius: 12px;
+            background: #F8FAFC;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+
+        .photo-slot:hover { border-color: #334155; background: #F1F5F9; }
+        .photo-slot.has-image { border: 1px solid var(--border-color); }
+        .photo-slot.upgrade-slot { border: 2px dashed #93C5FD; background: #EFF6FF; }
+        .photo-slot.upgrade-slot:hover { border-color: #3B82F6; background: #DBEAFE; }
+
+        .photo-slot img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .photo-slot .remove-btn {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            background: rgba(239, 68, 68, 0.9);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .photo-slot-plus-icon {
+            font-size: 24px;
+            font-weight: 700;
+            color: #64748B;
+            line-height: 1;
+        }
+
+        .photo-slot-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: #64748B;
+            margin-top: 4px;
+            text-align: center;
+        }
+
+        .step-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 22px; }
+
+        .btn-next, .btn-clear {
+            flex: 1;
+            width: 100%;
+            padding: 13px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: linear-gradient(135deg, #1E293B, #334155);
+            color: #FFFFFF;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+            transition: transform 0.15s ease;
+        }
+        .btn-next:active, .btn-clear:active { transform: scale(0.98); }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-around; background: #FFFFFF; padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border-color); box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05); z-index: 1000; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: #64748B; font-size: 11px; font-weight: 600; flex: 1; text-align: center; }
+        .nav-item.active { color: #0F172A; font-weight: 700; }
+        .nav-item .icon-bg svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; }
+        .nav-item-post-center { position: relative; top: -14px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-decoration: none; z-index: 1010; }
+        .post-fab-btn { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #1E293B, #334155); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15), 0 0 0 5px #FFFFFF; display: flex; align-items: center; justify-content: center; color: #ffffff; border: none; cursor: pointer; }
+        .post-fab-btn svg { width: 22px; height: 22px; stroke: #ffffff; stroke-width: 2.8; }
+        .post-fab-label { margin-top: 3px; font-size: 10px; font-weight: 700; color: #334155; }
+        .verified-footer-shield { text-align: center; padding: 16px 0 80px; }
+        .footer-shield-text { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+
+        .category-modal-overlay, .metal-modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 9999; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+        .category-modal-overlay.active, .metal-modal-overlay.active { opacity: 1; pointer-events: auto; }
+        
+        .category-modal-card { width: 90%; max-width: 360px; background: linear-gradient(145deg, #38414e, #1e2530, #131821); border-radius: 20px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4), 0 20px 45px rgba(0, 0, 0, 0.85); transform: translateY(12px) scale(0.95); transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .category-modal-overlay.active .category-modal-card { transform: translateY(0) scale(1); }
+        .category-modal-header { padding: 16px 18px; font-size: 13px; font-weight: 800; color: #94A3B8; background: rgba(0, 0, 0, 0.3); border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: space-between; align-items: center; }
+        .category-modal-list { display: flex; flex-direction: column; max-height: 440px; overflow-y: auto; }
+        .category-item { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; min-height: 54px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); cursor: pointer; transition: background 0.15s ease, transform 0.1s ease; }
+        .category-item:active { transform: scale(0.98); }
+        .category-item:hover, .category-item.selected { background: rgba(255, 255, 255, 0.08); }
+        .category-text-group { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 700; color: #E2E8F0; }
+        .category-text-am { color: #CBD5E1; font-weight: 600; }
+        
+        .custom-radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #64748B; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 1px 2px rgba(0,0,0,0.5); flex-shrink: 0; }
+        .category-item.selected .custom-radio { border-color: #38BDF8; background: #38BDF8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.6); }
+        .category-item.selected .custom-radio::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #FFFFFF; }
+
+        .metal-modal-card { width: 85%; max-width: 320px; background: linear-gradient(135deg, #4A5568, #2D3748, #1A202C); border-radius: 20px; padding: 20px 16px 16px; box-sizing: border-box; text-align: center; border: 1px solid #718096; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 20px 25px -5px rgba(0, 0, 0, 0.1); transform: translateY(12px) scale(0.95); transition: transform 0.25s ease; }
+        .metal-modal-overlay.active .metal-modal-card { transform: translateY(0) scale(1); }
+        .metal-icon-wrapper { width: 48px; height: 48px; margin: 0 auto 12px; border-radius: 50%; background: linear-gradient(135deg, #718096, #2D3748); display: flex; align-items: center; justify-content: center; border: 1px solid #A0AEC0; }
+        .metal-icon-wrapper svg { width: 22px; height: 22px; stroke: #E2E8F0; }
+        .metal-modal-title { font-size: 14px; font-weight: 800; color: #E2E8F0; margin: 0 0 6px; text-transform: uppercase; }
+        .metal-modal-message { font-size: 12px; font-weight: 500; color: #CBD5E0; margin-bottom: 20px; line-height: 1.4; }
+        
+        .metal-modal-btn-group { display: flex; gap: 10px; width: 100%; }
+        .metal-modal-btn { flex: 1; padding: 10px; border-radius: 12px; border: 1px solid #718096; background: linear-gradient(180deg, #4A5568 0%, #2D3748 100%); color: #EDF2F7; font-size: 11px; font-weight: 800; text-transform: uppercase; cursor: pointer; }
+        .metal-modal-btn.danger { background: linear-gradient(180deg, #E11D48 0%, #BE123C 100%); border-color: #F43F5E; }
+    </style>
+</head>
+<body>
+
+    <div class="app-view">
+        <header class="nav-header">
+            <div class="header-left-group">
+                <h1 class="header-title-text">Delala – Post Rental</h1>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <input type="text" id="brokerIdInput" class="broker-input" placeholder="Broker ID (Opt.)" style="width: 110px; padding: 6px 10px; font-size: 11px;">
+                <div class="header-live-clock-badge" id="topCornerLiveClock">00:00:00 AM</div>
+            </div>
+        </header>
+
+        <main class="app-content">
+            <div class="post-form-card" id="step1Form">
+                <div class="step-indicator">
+                    <div class="step-node active" id="node-1">1</div>
+                    <div class="step-node" id="node-2">2</div>
+                    <div class="step-node" id="node-3">3</div>
+                    <div class="step-node" id="node-4">4</div>
+                </div>
+
+                <div class="form-step-page" id="stepPage1">
+                    <div class="step-title">Step 1: Category & Images</div>
+
+                    <div class="form-group">
+                        <label class="form-label">Rental Category *</label>
+                        <button type="button" class="category-select-trigger" id="categoryTrigger">
+                            <span id="selectedCategoryText">Select Category / ዘርፍ ይምረጡ</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                        <input type="hidden" id="rentalType" value="">
+                    </div>
+
+                    <div class="form-group">
+                        <button type="button" class="tier-pricing-badge" id="openPhotoPricingModalBtn">
+                            <span>Photos: <strong id="photoCountDisplay" class="badge-highlight">0</strong> / <span id="photoLimitDisplay">1</span></span>
+                            <span>Fee: <strong id="photoFeeDisplay" class="badge-highlight">FREE</strong></span>
+                        </button>
+
+                        <div class="image-upload-grid" id="imageUploadGrid"></div>
+                        <input type="file" id="photoFileInput" accept="image/*" multiple style="display: none;" onchange="handleFileSelect(event)">
+                    </div>
+
+                    <div class="step-actions">
+                        <button type="button" class="btn-next" id="btnNext1">
+                            Next: Info 
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                        
+                        <button type="button" class="btn-clear" id="btnClearDraft">
+                            Clear Draft
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 6h18"></path>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="verified-footer-shield">
+                <span class="footer-shield-text">DELALA MARKETPLACE VERIFIED</span>
+            </footer>
+        </main>
+
+        <nav class="bottom-nav">
+            <a href="rental.html" class="nav-item"><div class="icon-bg"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></div><span>Rental</span></a>
+            <a href="selling.html" class="nav-item"><div class="icon-bg"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg></div><span>Selling</span></a>
+            <a href="rentalpost.html" class="nav-item-post-center active"><div class="post-fab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></div><span class="post-fab-label">Post</span></a>
+            <a href="service.html" class="nav-item"><div class="icon-bg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg></div><span>Service</span></a>
+            <a href="profile.html" class="nav-item"><div class="icon-bg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></div><span>Profile</span></a>
+        </nav>
+    </div>
+
+    <!-- Category Modal -->
+    <div class="category-modal-overlay" id="categoryModalOverlay">
+        <div class="category-modal-card">
+            <div class="category-modal-header">
+                <span>Select Category / ዘርፍ ይምረጡ</span>
+                <div class="custom-radio"></div>
+            </div>
+            <div class="category-modal-list">
+                <div class="category-item" data-val="Guest House" data-label="Guest House — አልጋ ቤት">
+                    <div class="category-text-group"><span class="category-text-en">Guest House</span><span>—</span><span class="category-text-am">አልጋ ቤት</span></div><div class="custom-radio"></div>
+                </div>
+                <div class="category-item" data-val="Residential Property" data-label="Residential Property — የመኖሪያ ቤት">
+                    <div class="category-text-group"><span class="category-text-en">Residential Property</span><span>—</span><span class="category-text-am">የመኖሪያ ቤት</span></div><div class="custom-radio"></div>
+                </div>
+                <div class="category-item" data-val="Workplace" data-label="Workplace — የሥራ ቦታ">
+                    <div class="category-text-group"><span class="category-text-en">Workplace</span><span>—</span><span class="category-text-am">የሥራ ቦታ</span></div><div class="custom-radio"></div>
+                </div>
+                <div class="category-item" data-val="Vehicle" data-label="Vehicle — ተሽከርካሪ">
+                    <div class="category-text-group"><span class="category-text-en">Vehicle</span><span>—</span><span class="category-text-am">ተሽከርካሪ</span></div><div class="custom-radio"></div>
+                </div>
+                <div class="category-item" data-val="Event Equipment" data-label="Event Equipment — የፕሮግራም ዕቃዎች">
+                    <div class="category-text-group"><span class="category-text-en">Event Equipment</span><span>—</span><span class="category-text-am">የፕሮግራም ዕቃዎች</span></div><div class="custom-radio"></div>
+                </div>
+                <div class="category-item" data-val="Clothing" data-label="Clothing — አልባሳት">
+                    <div class="category-text-group"><span class="category-text-en">Clothing</span><span>—</span><span class="category-text-am">አልባሳት</span></div><div class="custom-radio"></div>
+                </div>
+                <div class="category-item" data-val="Machinery" data-label="Machinery — ማሽን">
+                    <div class="category-text-group"><span class="category-text-en">Machinery</span><span>—</span><span class="category-text-am">ማሽን</span></div><div class="custom-radio"></div>
+                </div>
+                <div class="category-item" data-val="Miscellaneous Items" data-label="Miscellaneous Items — ሌሎች ነገሮች">
+                    <div class="category-text-group"><span class="category-text-en">Miscellaneous Items</span><span>—</span><span class="category-text-am">ሌሎች ነገሮች</span></div><div class="custom-radio"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Photo Pricing Modal -->
+    <div class="category-modal-overlay" id="photoPricingOverlay">
+        <div class="category-modal-card">
+            <div class="category-modal-header">
+                <span id="pricingModalHeaderTitle">Select Photo Package / ፎቶ ጥቅል ይምረጡ</span>
+                <div class="custom-radio"></div>
+            </div>
+            <div class="category-modal-list" id="photoPricingList"></div>
+        </div>
+    </div>
+
+    <!-- Error Modal -->
+    <div class="metal-modal-overlay" id="errorModalOverlay">
+        <div class="metal-modal-card">
+            <div class="metal-icon-wrapper">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            </div>
+            <h3 class="metal-modal-title" id="errorModalTitle">Attention Required</h3>
+            <p class="metal-modal-message" id="errorModalMessage">An error has occurred.</p>
+            <button type="button" class="metal-modal-btn" onclick="closeErrorModal()">Dismiss</button>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal for Clearing Draft -->
+    <div class="metal-modal-overlay" id="confirmClearModalOverlay">
+        <div class="metal-modal-card">
+            <div class="metal-icon-wrapper" style="background: linear-gradient(135deg, #7F1D1D, #450A0A); border-color: #B91C1C;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#FCA5A5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </div>
+            <h3 class="metal-modal-title">Clear Draft?</h3>
+            <p class="metal-modal-message">Are you sure you want to clear your current draft? All photos and selections will be lost permanently.</p>
+            <div class="metal-modal-btn-group">
+                <button type="button" class="metal-modal-btn" onclick="closeConfirmClearModal()">Cancel</button>
+                <button type="button" class="metal-modal-btn danger" onclick="executeClearDraft()">Clear</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div class="metal-modal-overlay" id="successModalOverlay">
+        <div class="metal-modal-card">
+            <div class="metal-icon-wrapper" style="background: linear-gradient(135deg, #059669, #064E3B); border-color: #10B981;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#A7F3D0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </div>
+            <h3 class="metal-modal-title">Done</h3>
+            <p class="metal-modal-message">Your draft has been cleared successfully.</p>
+            <button type="button" class="metal-modal-btn" onclick="closeSuccessModal()" style="width: 100%;">OK</button>
+        </div>
+    </div>
+
+    <script>
+        const SESSION_KEY = 'delalaDraftPart1';
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBXoIY6Q1Cf3Dw0jU5VImIqxchW79OME6Q",
+            authDomain: "delala-1b582.firebaseapp.com",
+            databaseURL: "https://delala-1b582-default-rtdb.firebaseio.com",
+            projectId: "delala-1b582",
+            storageBucket: "delala-1b582.firebasestorage.app",
+            messagingSenderId: "1073041850834",
+            appId: "1:1073041850834:web:fe5d0095c3ff1b238f480b",
+            measurementId: "G-2XW8F8FKBT"
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.database();
+
+        let uploadedPhotos = [];
+        let selectedPhotoLimit = 1;
+        let currentPhotoFee = 0;
+
+        window.showErrorModal = function(message, title = "Validation Error") {
+            document.getElementById('errorModalTitle').innerText = title;
+            document.getElementById('errorModalMessage').innerText = message;
+            document.getElementById('errorModalOverlay').classList.add('active');
+        };
+
+        window.closeErrorModal = function() {
+            document.getElementById('errorModalOverlay').classList.remove('active');
+        };
+
+        function getAuthenticatedUser() {
+            const userPhone = localStorage.getItem('auth_session_phone') || localStorage.getItem('userPhone');
+            const userId = localStorage.getItem('auth_session_user_id') || localStorage.getItem('userId');
+            
+            if (!userPhone) {
+                showErrorModal("You must be logged in to create a post. Redirecting to login...", "Account Required");
+                setTimeout(() => window.location.href = 'login.html', 2000);
+                return null;
+            }
+            return { phone: userPhone, id: userId || userPhone };
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initClock();
+            if (!getAuthenticatedUser()) return;
+
+            setupCategoryModal();
+            setupPhotoPricingModal();
+            fetchDatabasePhotoPrices();
+            restoreSavedDraft();
+            renderPhotoGrid();
+
+            const brokerInput = document.getElementById('brokerIdInput');
+            if (brokerInput) {
+                brokerInput.addEventListener('input', () => {
+                    saveDraftToSession();
+                });
+            }
+
+            document.getElementById('btnNext1').addEventListener('click', async () => {
+                if (!getAuthenticatedUser()) return;
+
+                const category = document.getElementById('rentalType').value;
+                if (!category) return showErrorModal("Please select a Rental Category before proceeding.");
+                if (!uploadedPhotos[0]) return showErrorModal("Please upload at least 1 image to continue.");
+                
+                const brokerInputNode = document.getElementById('brokerIdInput');
+                const brokerId = brokerInputNode ? brokerInputNode.value.trim() : "";
+
+                if (brokerId !== "") {
+                    try {
+                        const btn = document.getElementById('btnNext1');
+                        const originalText = btn.innerHTML;
+                        btn.innerHTML = 'Verifying...';
+                        btn.style.pointerEvents = 'none';
+
+                        const brokerSnapshot = await db.ref('brokers/' + brokerId).once('value');
+                        
+                        btn.innerHTML = originalText;
+                        btn.style.pointerEvents = 'auto';
+
+                        if (!brokerSnapshot.exists()) {
+                            return showErrorModal("The Broker ID you entered does not exist. Please check and try again.", "Invalid Broker ID");
+                        }
+                    } catch (error) {
+                        console.error("Database error while verifying broker:", error);
+                        document.getElementById('btnNext1').style.pointerEvents = 'auto';
+                        return showErrorModal("Could not verify the Broker ID due to a network error. Please try again.", "Connection Error");
+                    }
+                }
+
+                saveDraftToSession();
+
+                if (category === "Guest House") window.location.href = 'rentguest.html';
+                else if (category === "Residential Property") window.location.href = 'renthome.html';
+                else if (category === "Workplace") window.location.href = 'rentwork.html';
+                else if (category === "Vehicle") window.location.href = 'rentcar.html';
+                else if (category === "Machinery") window.location.href = 'rentmachine.html';
+                else if (category === "Event Equipment") window.location.href = 'rentevent.html';
+                else if (category === "Clothing") window.location.href = 'rentcloth.html';
+                else if (category === "Miscellaneous Items") window.location.href = 'rentother.html';
+                else window.location.href = 'rentalpost4.html';
+            });
+            
+            document.getElementById('btnClearDraft').addEventListener('click', () => {
+                document.getElementById('confirmClearModalOverlay').classList.add('active');
+            });
+        });
+
+        window.closeConfirmClearModal = function() {
+            document.getElementById('confirmClearModalOverlay').classList.remove('active');
+        };
+
+        window.executeClearDraft = function() {
+            document.getElementById('confirmClearModalOverlay').classList.remove('active');
+            
+            sessionStorage.removeItem(SESSION_KEY);
+            uploadedPhotos = [];
+            selectedPhotoLimit = 1;
+            currentPhotoFee = 0;
+            
+            document.getElementById('rentalType').value = "";
+            document.getElementById('selectedCategoryText').innerText = "Select Category / ዘርፍ ይምረጡ";
+            document.querySelectorAll('.category-item[data-val]').forEach(i => i.classList.remove('selected'));
+            document.getElementById('brokerIdInput').value = "";
+
+            renderPhotoGrid();
+            updatePhotoTierUI();
+            fetchDatabasePhotoPrices();
+            
+            setTimeout(() => {
+                document.getElementById('successModalOverlay').classList.add('active');
+            }, 100);
+        };
+
+        window.closeSuccessModal = function() {
+            document.getElementById('successModalOverlay').classList.remove('active');
+        };
+
+        function setupCategoryModal() {
+            const trigger = document.getElementById('categoryTrigger');
+            const overlay = document.getElementById('categoryModalOverlay');
+            const items = document.querySelectorAll('.category-item[data-val]');
+            const hiddenInput = document.getElementById('rentalType');
+            const displayText = document.getElementById('selectedCategoryText');
+
+            trigger.addEventListener('click', () => overlay.classList.add('active'));
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.classList.remove('active'); });
+
+            items.forEach(item => {
+                item.addEventListener('click', () => {
+                    const selectedVal = item.getAttribute('data-val');
+
+                    items.forEach(i => i.classList.remove('selected'));
+                    item.classList.add('selected');
+
+                    hiddenInput.value = selectedVal;
+                    displayText.innerText = item.getAttribute('data-label');
+
+                    fetchDatabasePhotoPrices();
+                    saveDraftToSession();
+                    overlay.classList.remove('active');
+                });
+            });
+        }
+
+        /* Fixed: Correctly reads photo_count and photo_price from settings/category_prices */
+        function fetchDatabasePhotoPrices() {
+            const container = document.getElementById('photoPricingList');
+            const currentCategory = document.getElementById('rentalType').value.trim().toLowerCase();
+
+            db.ref('settings/category_prices').once('value', (snapshot) => {
+                let optionsMap = new Map();
+                // Default fallback: 1 photo is FREE if no specific entry exists
+                optionsMap.set(1, 0);
+
+                if (snapshot.exists()) {
+                    const records = snapshot.val();
+                    Object.keys(records).forEach(key => {
+                        const rec = records[key];
+                        if (rec) {
+                            const recCategory = (rec.category_key || rec.category || "").trim().toLowerCase();
+                            
+                            // Match rules where category matches or is configured in admin panel
+                            if (!currentCategory || recCategory === currentCategory) {
+                                const limit = parseInt(rec.photo_count || 0);
+                                const price = parseFloat(rec.photo_price || 0);
+                                
+                                if (limit > 0) {
+                                    optionsMap.set(limit, price);
+                                }
+                            }
+                        }
+                    });
+                }
+
+                const sortedLimits = Array.from(optionsMap.keys()).sort((a, b) => a - b);
+                let htmlOptions = '';
+
+                sortedLimits.forEach(limit => {
+                    const fee = optionsMap.get(limit);
+                    const isSelected = selectedPhotoLimit === limit;
+                    const feeFormatted = fee === 0 ? "FREE" : `${fee.toLocaleString()} ETB`;
+                    const labelText = limit >= 100 ? "Unlimited (Max 100)" : `${limit} ${limit === 1 ? 'Photo' : 'Photos'}`;
+
+                    htmlOptions += `
+                        <div class="category-item ${isSelected ? 'selected' : ''}" data-limit="${limit}" data-fee="${fee}">
+                            <div class="category-text-group"><span>${labelText}</span><span>—</span><span>${feeFormatted}</span></div>
+                            <div class="custom-radio"></div>
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = htmlOptions;
+                bindPricingItemClicks();
+            }).catch((err) => {
+                console.error("Error reading settings/category_prices:", err);
+                container.innerHTML = `
+                    <div class="category-item selected" data-limit="1" data-fee="0">
+                        <div class="category-text-group"><span>1 Photo</span><span>—</span><span>FREE</span></div>
+                        <div class="custom-radio"></div>
+                    </div>
+                `;
+                bindPricingItemClicks();
+            });
+        }
+
+        function bindPricingItemClicks() {
+            const overlay = document.getElementById('photoPricingOverlay');
+            const items = overlay.querySelectorAll('.category-item');
+            items.forEach(item => {
+                item.addEventListener('click', () => {
+                    const limit = parseInt(item.getAttribute('data-limit'));
+                    const fee = parseFloat(item.getAttribute('data-fee'));
+
+                    if (uploadedPhotos.length > limit) {
+                        return showErrorModal(`You have uploaded ${uploadedPhotos.length} photos. Please remove some photos before switching to a lower package limit.`);
+                    }
+
+                    selectedPhotoLimit = limit;
+                    currentPhotoFee = fee;
+                    items.forEach(i => i.classList.remove('selected'));
+                    item.classList.add('selected');
+
+                    renderPhotoGrid();
+                    updatePhotoTierUI();
+                    saveDraftToSession();
+                    overlay.classList.remove('active');
+                });
+            });
+        }
+
+        function setupPhotoPricingModal() {
+            const triggerBadge = document.getElementById('openPhotoPricingModalBtn');
+            const overlay = document.getElementById('photoPricingOverlay');
+
+            if (triggerBadge) triggerBadge.addEventListener('click', () => {
+                document.getElementById('pricingModalHeaderTitle').innerText = 'Select Photo Package / ፎቶ ጥቅል ይምረጡ';
+                overlay.classList.add('active');
+            });
+
+            if (overlay) {
+                overlay.addEventListener('click', (e) => {
+                    if (e.target === overlay) overlay.classList.remove('active');
+                });
+            }
+        }
+
+        function triggerFileInput() {
+            if (uploadedPhotos.length >= selectedPhotoLimit) {
+                document.getElementById('pricingModalHeaderTitle').innerText = 'Select Package to Add More Photos';
+                document.getElementById('photoPricingOverlay').classList.add('active');
+                return;
+            }
+            document.getElementById('photoFileInput').click();
+        }
+
+        function handleFileSelect(e) {
+            const files = Array.from(e.target.files);
+            if (!files.length) return;
+
+            files.forEach(file => {
+                if (uploadedPhotos.length >= selectedPhotoLimit) return;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        const maxDimension = 1200;
+                        let width = img.width, height = img.height;
+
+                        if (width > maxDimension || height > maxDimension) {
+                            if (width > height) { height = Math.round((height * maxDimension) / width); width = maxDimension; }
+                            else { width = Math.round((width * maxDimension) / height); height = maxDimension; }
+                        }
+
+                        canvas.width = width; canvas.height = height;
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.8);
+                        uploadedPhotos.push(compressedBase64);
+                        renderPhotoGrid();
+                        updatePhotoTierUI();
+                        saveDraftToSession();
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+            e.target.value = '';
+        }
+
+        function removePhoto(index) {
+            uploadedPhotos.splice(index, 1);
+            renderPhotoGrid();
+            updatePhotoTierUI();
+            saveDraftToSession();
+        }
+
+        function renderPhotoGrid() {
+            const grid = document.getElementById('imageUploadGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            let slotsToRender = Math.min(uploadedPhotos.length + 1, selectedPhotoLimit) + 1;
+
+            for (let i = 0; i < slotsToRender; i++) {
+                const slot = document.createElement('div');
+
+                if (i < uploadedPhotos.length) {
+                    slot.className = 'photo-slot has-image';
+                    slot.innerHTML = `
+                        <img src="${uploadedPhotos[i]}" alt="Photo ${i + 1}">
+                        <button type="button" class="remove-btn" onclick="removePhoto(${i})">×</button>
+                    `;
+                } else if (i < selectedPhotoLimit) {
+                    slot.className = 'photo-slot';
+                    slot.onclick = triggerFileInput;
+                    slot.innerHTML = `
+                        <span class="photo-slot-plus-icon">+</span>
+                        <span class="photo-slot-label">Photo ${i + 1}</span>
+                    `;
+                } else {
+                    slot.className = 'photo-slot upgrade-slot';
+                    slot.onclick = () => {
+                        document.getElementById('pricingModalHeaderTitle').innerText = 'Select Package for More Photos';
+                        document.getElementById('photoPricingOverlay').classList.add('active');
+                    };
+                    slot.innerHTML = `
+                        <span class="photo-slot-plus-icon" style="color: #2563EB;">+</span>
+                        <span class="photo-slot-label" style="color: #2563EB;">Add More</span>
+                    `;
+                }
+                grid.appendChild(slot);
+            }
+        }
+
+        function updatePhotoTierUI() {
+            const count = uploadedPhotos.length;
+            const countNode = document.getElementById('photoCountDisplay');
+            const limitNode = document.getElementById('photoLimitDisplay');
+            const feeNode = document.getElementById('photoFeeDisplay');
+
+            if (countNode) countNode.innerText = count;
+            if (limitNode) limitNode.innerText = selectedPhotoLimit >= 100 ? '100' : selectedPhotoLimit;
+            if (feeNode) feeNode.innerText = currentPhotoFee === 0 ? "FREE" : `${currentPhotoFee.toLocaleString()} ETB`;
+        }
+
+        function saveDraftToSession() {
+            const userPhone = localStorage.getItem('auth_session_phone') || localStorage.getItem('userPhone') || "";
+            const userId = localStorage.getItem('auth_session_user_id') || localStorage.getItem('userId') || "";
+            const brokerId = document.getElementById('brokerIdInput') ? document.getElementById('brokerIdInput').value.trim() : "";
+
+            let draftData = {};
+            const rawDraft = sessionStorage.getItem(SESSION_KEY);
+            if (rawDraft) try { draftData = JSON.parse(rawDraft); } catch (e) {}
+
+            draftData.postedByPhone = userPhone;
+            draftData.userId = userId;
+            draftData.brokerId = brokerId;
+            draftData.rentalType = document.getElementById('rentalType').value;
+            draftData.images = uploadedPhotos;
+            draftData.imageUrl = uploadedPhotos[0] || "";
+            draftData.imageCount = uploadedPhotos.length;
+            draftData.selectedPhotoLimit = selectedPhotoLimit;
+            draftData.photoFee = currentPhotoFee;
+
+            sessionStorage.setItem(SESSION_KEY, JSON.stringify(draftData));
+        }
+
+        function restoreSavedDraft() {
+            const rawDraft = sessionStorage.getItem(SESSION_KEY);
+            if (!rawDraft) return false;
+
+            try {
+                const draft = JSON.parse(rawDraft);
+                
+                if (draft.brokerId && document.getElementById('brokerIdInput')) {
+                    document.getElementById('brokerIdInput').value = draft.brokerId;
+                }
+
+                if (draft.images && Array.isArray(draft.images)) {
+                    uploadedPhotos = draft.images;
+                } else if (draft.photos && Array.isArray(draft.photos)) {
+                    uploadedPhotos = draft.photos;
+                }
+
+                if (draft.selectedPhotoLimit) selectedPhotoLimit = draft.selectedPhotoLimit;
+                if (typeof draft.photoFee !== 'undefined') currentPhotoFee = draft.photoFee;
+
+                if (draft.rentalType) {
+                    document.getElementById('rentalType').value = draft.rentalType;
+                    const selectedItem = document.querySelector(`.category-item[data-val="${draft.rentalType}"]`);
+                    if (selectedItem) {
+                        document.querySelectorAll('.category-item[data-val]').forEach(i => i.classList.remove('selected'));
+                        selectedItem.classList.add('selected');
+                        document.getElementById('selectedCategoryText').innerText = selectedItem.getAttribute('data-label');
+                    }
+                }
+
+                renderPhotoGrid();
+                updatePhotoTierUI();
+                return true;
+            } catch (err) {
+                console.error("Failed to parse cached session draft", err);
+            }
+            return false;
+        }
+
+        function initClock() {
+            const node = document.getElementById('topCornerLiveClock');
+            setInterval(() => {
+                if (node) node.innerText = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
